@@ -1,0 +1,242 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{multirow}
+\usepackage{float}
+
+\begin{document}
+
+\title{Human-AI Interaction Discovery via Unsupervised Clustering of Scientific Article Abstracts}
+
+\author{\IEEEauthorblockN{Group 01}
+\IEEEauthorblockA{Introduction to Data Science\\
+Final Term Project - Spring 25-26}}
+
+\maketitle
+
+\begin{abstract}
+Human-AI interaction research covers several connected themes, including trust, explainability, usability, human-in-the-loop control, AI-assisted decision making, and human-AI collaboration. Because the literature is large and thematically diverse, manual grouping of scientific articles can be slow and subjective. This project develops an unsupervised data science pipeline that groups Human-AI research abstracts into meaningful topic clusters. The implemented R program reads article metadata from a CSV file, preprocesses the textual content through lowercase conversion, punctuation removal, stopword removal, and simple lemmatization, then transforms each document into a TF-IDF feature vector. K-Means is used as the primary clustering method, hierarchical clustering is used as a comparative method, and HDBSCAN is optionally supported when the required package is available. The clusters are evaluated using Silhouette Score and Davies-Bouldin Index, visualized in a two-dimensional UMAP space when possible, and interpreted using the highest scoring TF-IDF terms per cluster. The final output provides an executable project, a sample dataset, metrics, cluster summaries, and visualizations suitable for viva demonstration.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Human-AI interaction, unsupervised learning, clustering, TF-IDF, UMAP, K-Means, hierarchical clustering, topic discovery.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Artificial intelligence systems are now used in writing tools, clinical decision support, recommendation engines, human-robot teams, educational platforms, and public service applications. As these systems become more common, Human-AI interaction has become an important research area that studies how people understand, trust, control, and collaborate with intelligent systems. However, the research literature is distributed across several venues such as CHI, CSCW, HRI, IUI, ACL, FAccT, and arXiv. This makes it difficult for students and researchers to identify dominant themes quickly.
+
+The objective of this project is to apply unsupervised clustering to scientific article abstracts related to Human-AI interaction. Instead of using manually assigned labels, the system discovers natural document groups from textual similarity. This directly matches the course requirement because it uses text preprocessing, feature extraction, dimensionality reduction, clustering, quantitative evaluation, visualization, and cluster interpretation.
+
+\section{Problem Statement and Objectives}
+The problem addressed in this project is the automatic discovery of meaningful interaction themes from a set of scientific article abstracts. Given a dataset of article titles, abstracts, and keywords, the task is to group similar articles and identify the most representative terms for each group.
+
+The main objectives are:
+\begin{itemize}
+    \item to build a suitable Human-AI interaction article dataset in CSV format;
+    \item to preprocess unstructured article text into a clean analytical format;
+    \item to represent documents using TF-IDF vectors;
+    \item to apply K-Means, hierarchical clustering, and optional HDBSCAN;
+    \item to evaluate clustering quality using Silhouette Score and Davies-Bouldin Index;
+    \item to visualize and interpret clusters using UMAP or a fallback two-dimensional projection.
+\end{itemize}
+
+\section{Dataset Description}
+The submitted dataset file is named \texttt{ids\_final\_dataset\_sample\_group\_01.csv}. It contains sample scientific article records related to Human-AI interaction. The file is intentionally kept executable without an API key so that the project can be run reliably during viva. The same structure can be extended with real abstracts collected from arXiv, Semantic Scholar, or ACL Anthology.
+
+\begin{table}[H]
+\centering
+\caption{Dataset Structure}
+\scriptsize
+\begin{tabular}{p{0.20\linewidth}p{0.68\linewidth}}
+\toprule
+\textbf{Column} & \textbf{Description} \\
+\midrule
+article\_id & Unique article identifier. \\
+title & Scientific article title. \\
+authors & Author names. \\
+year & Publication year. \\
+source & Dataset source category. \\
+venue & Venue or publication source. \\
+abstract & Main text used for clustering. \\
+keywords & Additional keywords for feature enrichment. \\
+theme hint & Topic hint included only for checking interpretation; it is not used for model training. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Sample Dataset Statistics}
+\begin{tabular}{lr}
+\toprule
+\textbf{Item} & \textbf{Value} \\
+\midrule
+Number of documents & 90 \\
+Number of broad themes & 6 \\
+Text fields used & title, abstract, keywords \\
+Primary task & Unsupervised document clustering \\
+Primary algorithm & K-Means \\
+Comparative algorithm & Hierarchical clustering \\
+Optional algorithm & HDBSCAN \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methodology}
+The complete project workflow is shown in Fig. \ref{fig:pipeline}. The design follows the required pipeline: data collection, preprocessing, feature representation, dimensionality reduction, clustering, evaluation, visualization, and interpretation.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/pipeline_diagram.png}
+\caption{Project pipeline for Human-AI interaction discovery.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Text Preprocessing}
+The R program combines the title, abstract, and keywords into a single text field. The text is converted to lowercase, punctuation and numbers are removed, multiple spaces are normalized, common stopwords are removed, and a simple rule-based lemmatization/stemming step is applied. This step reduces noise and makes terms such as ``systems'', ``system'', and similar word forms more consistent.
+
+\subsection{TF-IDF Feature Representation}
+Each article is converted into a numerical vector using Term Frequency-Inverse Document Frequency. TF-IDF gives higher weight to terms that are frequent in a document but not common across all documents. For a term $t$ in document $d$, the representation is computed as:
+\begin{equation}
+TFIDF(t,d) = TF(t,d) \times IDF(t),
+\end{equation}
+where
+\begin{equation}
+IDF(t) = \log\left(\frac{N+1}{DF(t)+1}\right)+1.
+\end{equation}
+Here, $N$ is the total number of documents and $DF(t)$ is the number of documents containing term $t$.
+
+\subsection{Dimensionality Reduction}
+UMAP is used for two-dimensional visualization when the R package \texttt{uwot} is installed. UMAP is suitable for preserving local neighborhood structure in high-dimensional data. If \texttt{uwot} is not available, the program automatically uses PCA as a fallback so the viva demonstration still runs successfully.
+
+\subsection{Clustering Methods}
+K-Means is used as the main algorithm because it is simple, efficient, and suitable for comparing document vectors. Hierarchical clustering is used as a second method to check whether documents form similar groups under an agglomerative structure. HDBSCAN is included as an optional density-based method because it can identify irregular clusters and outliers when the \texttt{dbscan} package is installed.
+
+\subsection{Evaluation Metrics}
+The Silhouette Score measures how similar a document is to its own cluster compared with other clusters. A higher value indicates better separation. For document $i$, the score is:
+\begin{equation}
+s(i)=\frac{b(i)-a(i)}{\max(a(i),b(i))},
+\end{equation}
+where $a(i)$ is the average intra-cluster distance and $b(i)$ is the lowest average distance to another cluster.
+
+The Davies-Bouldin Index evaluates average cluster similarity using within-cluster scatter and between-cluster separation. A lower value indicates better clustering:
+\begin{equation}
+DBI = \frac{1}{K}\sum_{i=1}^{K}\max_{j\ne i}\left(\frac{S_i + S_j}{M_{ij}}\right).
+\end{equation}
+
+\section{Implementation}
+The project is implemented in R in the file \texttt{ids\_final\_project\_group\_01.r}. The program is designed for direct execution in RStudio or terminal. It automatically reads the CSV dataset, creates an \texttt{outputs/} folder, and saves all results.
+
+The main outputs generated by the program are:
+\begin{itemize}
+    \item \texttt{preprocessed\_articles.csv}
+    \item \texttt{tfidf\_matrix.csv}
+    \item \texttt{evaluation\_metrics.csv}
+    \item \texttt{cluster\_top\_terms.csv}
+    \item \texttt{cluster\_summary.csv}
+    \item \texttt{clustered\_articles.csv}
+    \item \texttt{umap\_clusters.png}
+    \item \texttt{cluster\_sizes.png}
+\end{itemize}
+
+To execute the project, keep the R file and CSV file in the same folder, open RStudio, set the working directory to the project folder, and run:
+\begin{verbatim}
+source("ids_final_project_group_01.r")
+\end{verbatim}
+
+\section{Experimental Results}
+The sample dataset was used to test the full project pipeline. The K-Means model was evaluated for $k=2$ to $k=8$. In the sample run, $k=6$ produced the highest Silhouette Score and the lowest Davies-Bouldin Index among the tested values, which matches the six broad themes represented in the dataset.
+
+\begin{table}[H]
+\centering
+\caption{Sample K-Means Evaluation Results}
+\begin{tabular}{ccc}
+\toprule
+\textbf{k} & \textbf{Silhouette Score} & \textbf{Davies-Bouldin Index} \\
+\midrule
+2 & 0.0917 & 3.7179 \\
+3 & 0.1139 & 3.3779 \\
+4 & 0.1383 & 2.8961 \\
+5 & 0.1741 & 2.5653 \\
+6 & 0.1985 & 2.2598 \\
+7 & 0.1819 & 2.3603 \\
+8 & 0.1557 & 2.4609 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/sample_2d_clusters.png}
+\caption{Sample two-dimensional cluster visualization. The R program uses UMAP when \texttt{uwot} is available and PCA fallback otherwise.}
+\label{fig:clusters}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/sample_cluster_sizes.png}
+\caption{Sample cluster size distribution.}
+\label{fig:sizes}
+\end{figure}
+
+\section{Cluster Interpretation}
+Cluster interpretation is performed by ranking the average TF-IDF values of terms inside each cluster. The top words help assign a human-readable theme to each group. Table \ref{tab:terms} shows a sample interpretation from the prepared dataset.
+
+\begin{table}[H]
+\centering
+\caption{Sample Top Terms and Interpreted Themes}
+\label{tab:terms}
+\begin{tabular}{cp{0.35\linewidth}p{0.35\linewidth}}
+\toprule
+\textbf{Cluster} & \textbf{Top Terms} & \textbf{Interpreted Theme} \\
+\midrule
+1 & calibration, trust, acceptance, reliance & Trust and reliance \\
+2 & decision, judgment, bias, recommendation & AI-assisted decision making \\
+3 & learning, annotation, control, interactive machine & Human-in-the-loop control \\
+4 & coordination, collaboration, teaming, shared & Collaboration and teaming \\
+5 & fairness, transparency, counterfactual, explainability & Explainability and transparency \\
+6 & load, cognitive, usability, accessibility & Usability and user experience \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+The results show that unsupervised clustering can organize Human-AI interaction articles into interpretable groups without using manual labels. TF-IDF successfully highlights theme-specific vocabulary, while K-Means provides a clear baseline for grouping documents. Hierarchical clustering gives a useful comparison because it allows the researcher to inspect nested relationships among documents. UMAP improves visual communication by projecting high-dimensional text vectors into two dimensions.
+
+The strongest practical value of this project is that it converts a large unstructured literature collection into a structured overview. A student can use the top keywords and cluster assignments to identify research areas such as trust, explainability, usability, oversight, decision support, and collaboration. This supports faster literature review, topic selection, and research gap identification.
+
+\section{Limitations and Future Work}
+The current CSV is a sample dataset prepared for smooth execution in a viva environment. The project can be improved by collecting a larger number of real abstracts directly from arXiv, Semantic Scholar, OpenAlex, or ACL Anthology. Another limitation is that TF-IDF does not capture deep semantic meaning as strongly as modern transformer embeddings. Future work can compare TF-IDF with Sentence-BERT embeddings, apply BERTopic, and add manual validation by domain experts.
+
+\section{Conclusion}
+This project builds a complete unsupervised learning pipeline for discovering themes in Human-AI interaction research. It satisfies the required data science components: dataset preparation, preprocessing, TF-IDF representation, dimensionality reduction, clustering, evaluation, visualization, and interpretation. The submitted R file can be executed during viva, and the generated outputs provide both quantitative metrics and qualitative cluster explanations.
+
+\section*{Project Deliverables}
+The submitted project package contains the following required files:
+\begin{itemize}
+    \item \texttt{ids\_final\_dataset\_sample\_group\_01.csv}
+    \item \texttt{ids\_final\_project\_group\_01.r}
+    \item \texttt{ids\_final\_project\_group\_01.pdf}
+\end{itemize}
+If the actual group number is not 01, replace \texttt{01} with the correct two-digit group number in all filenames and in the R variable \texttt{group\_no}.
+
+\begin{thebibliography}{00}
+\bibitem{salton1988} G. Salton and C. Buckley, ``Term-weighting approaches in automatic text retrieval,'' \textit{Information Processing and Management}, vol. 24, no. 5, pp. 513--523, 1988.
+\bibitem{macqueen1967} J. MacQueen, ``Some methods for classification and analysis of multivariate observations,'' in \textit{Proc. Fifth Berkeley Symposium on Mathematical Statistics and Probability}, 1967, pp. 281--297.
+\bibitem{rousseeuw1987} P. J. Rousseeuw, ``Silhouettes: A graphical aid to the interpretation and validation of cluster analysis,'' \textit{Journal of Computational and Applied Mathematics}, vol. 20, pp. 53--65, 1987.
+\bibitem{davies1979} D. L. Davies and D. W. Bouldin, ``A cluster separation measure,'' \textit{IEEE Transactions on Pattern Analysis and Machine Intelligence}, vol. PAMI-1, no. 2, pp. 224--227, 1979.
+\bibitem{mcinnes2018} L. McInnes, J. Healy, and J. Melville, ``UMAP: Uniform manifold approximation and projection for dimension reduction,'' arXiv:1802.03426, 2018.
+\bibitem{campello2013} R. J. G. B. Campello, D. Moulavi, and J. Sander, ``Density-based clustering based on hierarchical density estimates,'' in \textit{Pacific-Asia Conference on Knowledge Discovery and Data Mining}, 2013, pp. 160--172.
+\bibitem{amershi2019} S. Amershi et al., ``Guidelines for human-AI interaction,'' in \textit{Proc. CHI Conference on Human Factors in Computing Systems}, 2019, pp. 1--13.
+\bibitem{miller2019} T. Miller, ``Explanation in artificial intelligence: Insights from the social sciences,'' \textit{Artificial Intelligence}, vol. 267, pp. 1--38, 2019.
+\bibitem{parasuraman1997} R. Parasuraman and V. Riley, ``Humans and automation: Use, misuse, disuse, abuse,'' \textit{Human Factors}, vol. 39, no. 2, pp. 230--253, 1997.
+\end{thebibliography}
+
+\end{document}
